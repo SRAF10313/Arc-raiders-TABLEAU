@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARC Raiders — Tableau de terrain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@400;600;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --soot:#12161a;
+  --pit:#0c0f12;
+  --steel:#1b2229;
+  --steel-2:#232c34;
+  --line:#333e48;
+  --dust:#ccc4b6;
+  --dust-dim:#8a8579;
+  --ochre:#d9a441;
+  --oxide:#e2483d;
+  --ice:#6f97b8;
+  --sp:clamp(14px,2.2vw,22px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--soot);
+  color:var(--dust);
+  font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  font-size:14px;line-height:1.55;
+  background-image:
+    repeating-linear-gradient(0deg,rgba(255,255,255,.014) 0 1px,transparent 1px 3px),
+    radial-gradient(120% 80% at 50% -10%,rgba(217,164,65,.07),transparent 60%);
+}
+h1,h2,h3,.disp{font-family:"Saira Condensed","Arial Narrow",sans-serif;font-weight:800;letter-spacing:.02em;text-transform:uppercase;margin:0}
+.eyebrow{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--dust-dim)}
+a{color:var(--ochre)}
+button,select,input,textarea{font-family:inherit;font-size:13px;color:var(--dust);background:var(--steel);border:1px solid var(--line);border-radius:2px;padding:7px 10px}
+button{cursor:pointer;text-transform:uppercase;letter-spacing:.1em;font-size:11px}
+button:hover{border-color:var(--ochre);color:var(--ochre)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--ochre);outline-offset:2px}
+button.primary{background:var(--ochre);color:#171106;border-color:var(--ochre);font-weight:600}
+button.primary:hover{filter:brightness(1.12);color:#171106}
+button.danger:hover{border-color:var(--oxide);color:var(--oxide)}
+.wrap{max-width:1220px;margin:0 auto;padding:0 var(--sp) 80px}
+
+/* ---------- header ---------- */
+header.masthead{border-bottom:1px solid var(--line);padding:26px 0 18px;margin-bottom:26px}
+.masthead h1{font-size:clamp(30px,6.2vw,58px);line-height:.92;color:var(--dust)}
+.masthead h1 em{font-style:normal;color:var(--ochre)}
+.statusbar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-top:14px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dust-dim)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--dust-dim);display:inline-block;margin-right:6px;vertical-align:1px}
+.dot.ok{background:#7fae8a;box-shadow:0 0 8px #7fae8a}
+.dot.warn{background:var(--ochre);box-shadow:0 0 8px var(--ochre)}
+.dot.err{background:var(--oxide);box-shadow:0 0 8px var(--oxide)}
+
+/* ---------- sections ---------- */
+section{margin-bottom:38px}
+.sechead{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:18px}
+.sechead h2{font-size:clamp(18px,2.6vw,26px)}
+.sechead .note{font-size:11px;color:var(--dust-dim);letter-spacing:.1em;text-transform:uppercase}
+
+/* ---------- radar ---------- */
+.scope-grid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:26px;align-items:start}
+@media(max-width:860px){.scope-grid{grid-template-columns:1fr}}
+.scope{background:var(--pit);border:1px solid var(--line);border-radius:3px;padding:12px}
+.scope svg{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:11px;color:var(--dust-dim)}
+.legend span i{width:9px;height:9px;display:inline-block;border-radius:2px;margin-right:5px}
+
+/* ---------- event cards ---------- */
+.evgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.ev{border:1px solid var(--line);border-left:3px solid var(--ochre);background:var(--steel);padding:10px 12px;border-radius:2px}
+.ev.up{border-left-color:var(--line);opacity:.82}
+.ev .n{font-family:"Saira Condensed",sans-serif;font-weight:800;text-transform:uppercase;font-size:17px;letter-spacing:.02em}
+.ev .m{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dust-dim);margin-top:1px}
+.ev .t{font-size:20px;font-weight:600;margin-top:7px;color:var(--ochre);font-variant-numeric:tabular-nums}
+.ev.up .t{color:var(--ice)}
+.ev .t small{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dust-dim);display:block;font-weight:400}
+.empty{border:1px dashed var(--line);padding:18px;color:var(--dust-dim);border-radius:2px}
+.empty b{color:var(--dust);display:block;font-family:"Saira Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;font-size:16px;margin-bottom:4px}
+
+/* ---------- tabs ---------- */
+.tabs{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tab{background:none;border:1px solid transparent;border-bottom:none;padding:9px 14px;margin-bottom:-1px;color:var(--dust-dim);font-size:12px}
+.tab[aria-selected="true"]{color:var(--ochre);border-color:var(--line);background:var(--steel);border-bottom:1px solid var(--soot)}
+
+/* ---------- map board ---------- */
+.mapgrid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.mapgrid{grid-template-columns:1fr}}
+.canvas{position:relative;background:var(--pit);border:1px solid var(--line);border-radius:3px;overflow:hidden;min-height:280px}
+.canvas img{width:100%;display:block}
+.canvas.placing{cursor:crosshair}
+.dropzone{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;padding:26px;color:var(--dust-dim)}
+.dropzone.hide{display:none}
+.dropzone b{font-family:"Saira Condensed",sans-serif;text-transform:uppercase;font-size:17px;color:var(--dust);letter-spacing:.04em}
+.marker{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--oxide);border:2px solid #2a0d0b;box-shadow:0 0 0 2px rgba(226,72,61,.28),0 0 12px rgba(226,72,61,.5);cursor:grab;padding:0}
+.marker:hover,.marker.sel{background:#ff6a5e;box-shadow:0 0 0 4px rgba(226,72,61,.35),0 0 16px rgba(226,72,61,.8)}
+.marker.dragging{cursor:grabbing}
+.marker b{position:absolute;left:50%;transform:translateX(-50%);top:-8px;font-size:9px;background:var(--oxide);color:#1a0805;border-radius:2px;padding:0 3px;font-family:"IBM Plex Mono",monospace}
+.mtools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.hint{font-size:11px;color:var(--dust-dim);margin:8px 0 0}
+
+/* ---------- point list ---------- */
+.plist{display:flex;flex-direction:column;gap:7px;max-height:520px;overflow:auto;padding-right:4px}
+.pt{border:1px solid var(--line);background:var(--steel);padding:9px 11px;border-radius:2px;display:grid;grid-template-columns:1fr auto;gap:6px}
+.pt.unplaced{border-style:dashed;background:transparent}
+.pt.sel{border-color:var(--oxide)}
+.pt .lbl{font-family:"Saira Condensed",sans-serif;font-weight:600;text-transform:uppercase;font-size:15px;letter-spacing:.02em}
+.pt .cat{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ochre)}
+.pt .nt{font-size:12px;color:var(--dust-dim);grid-column:1/-1;line-height:1.45}
+.pt .acts{display:flex;gap:4px;align-items:start}
+.pt .acts button{padding:3px 6px;font-size:10px}
+.addform{display:grid;gap:7px;border:1px solid var(--line);padding:11px;border-radius:2px;margin-top:12px;background:var(--steel)}
+.addform input,.addform select,.addform textarea{width:100%}
+
+/* ---------- loot table ---------- */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-family:"Saira Condensed",sans-serif;text-transform:uppercase;letter-spacing:.1em;font-size:12px;color:var(--dust-dim);border-bottom:1px solid var(--line);padding:6px 8px}
+td{border-bottom:1px solid #222a31;padding:8px;vertical-align:top}
+tr:hover td{background:#171d23}
+.tag{display:inline-block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--line);padding:1px 5px;border-radius:2px;color:var(--dust-dim)}
+.tag.bp{border-color:var(--ochre);color:var(--ochre)}
+.tag.hi{border-color:var(--oxide);color:var(--oxide)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+
+/* ---------- settings ---------- */
+details.cfg{border:1px solid var(--line);border-radius:2px;background:var(--steel);padding:0 12px}
+details.cfg summary{cursor:pointer;padding:10px 0;font-family:"Saira Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em;font-size:15px}
+details.cfg .body{padding:4px 0 14px;display:grid;gap:10px}
+details.cfg label{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dust-dim);margin-bottom:3px}
+details.cfg input[type=text],details.cfg textarea{width:100%}
+footer{border-top:1px solid var(--line);padding-top:16px;font-size:11px;color:var(--dust-dim);line-height:1.7}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.sweep{transform-origin:110px 110px}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="masthead">
+  <div class="eyebrow">Rust Belt · relais de terrain non officiel</div>
+  <h1>Tableau de <em>terrain</em><br>ARC Raiders</h1>
+  <div class="statusbar">
+    <span id="src"><span class="dot" id="srcdot"></span><span id="srctxt">Source : en attente</span></span>
+    <span id="clock">--:--:--</span>
+    <span id="tz"></span>
+    <button id="refresh">Actualiser</button>
+  </div>
+</header>
+
+<!-- ============ SCOPE ============ -->
+<section>
+  <div class="sechead">
+    <h2>Radar 24 h — quel événement, quelle carte</h2>
+    <span class="note">Un anneau par carte · l'aiguille marque l'heure courante</span>
+  </div>
+  <div class="scope-grid">
+    <div>
+      <div class="scope">
+        <svg id="scope" viewBox="0 0 220 220" role="img" aria-label="Cadran radar des événements sur 24 heures"></svg>
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div>
+      <div class="eyebrow" style="margin-bottom:8px">Actif maintenant</div>
+      <div class="evgrid" id="active"></div>
+      <div class="eyebrow" style="margin:20px 0 8px">Prochainement</div>
+      <div class="evgrid" id="upcoming"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MAPS ============ -->
+<section>
+  <div class="sechead">
+    <h2>Cartes et points stratégiques</h2>
+    <span class="note">Clique sur la carte pour poser un point rouge</span>
+  </div>
+  <div class="tabs" id="maptabs" role="tablist"></div>
+  <div class="mapgrid">
+    <div>
+      <div class="mtools">
+        <button id="btnPlace">Poser un point</button>
+        <button id="btnImg">Charger l'image de la carte</button>
+        <input type="file" id="fileImg" accept="image/*" hidden>
+        <button id="btnUrl">Image par URL</button>
+        <button id="btnClearImg" class="danger">Retirer l'image</button>
+      </div>
+      <div class="canvas" id="canvas">
+        <div class="dropzone" id="dropzone">
+          <b>Aucune image chargée</b>
+          <span>Fais une capture de la carte en jeu, ou glisse un fichier ici.<br>L'image reste sur ta machine, elle n'est envoyée nulle part.</span>
+        </div>
+      </div>
+      <p class="hint" id="canvasHint">Astuce : pose un point, puis fais-le glisser pour l'ajuster au pixel près.</p>
+    </div>
+    <div>
+      <div class="eyebrow" style="margin-bottom:8px">Points de cette carte</div>
+      <div class="plist" id="plist"></div>
+      <div class="addform">
+        <div class="eyebrow">Ajouter un point</div>
+        <input type="text" id="fLabel" placeholder="Nom du lieu — ex. Cheminées nord">
+        <select id="fCat">
+          <option value="Plan">Plan / blueprint</option>
+          <option value="Butin">Butin de valeur</option>
+          <option value="Événement">Objectif d'événement</option>
+          <option value="Extraction">Extraction</option>
+          <option value="Danger">Danger</option>
+        </select>
+        <textarea id="fNote" rows="2" placeholder="Note — ce qu'on y trouve, quand, à quel prix"></textarea>
+        <button class="primary" id="fAdd">Ajouter à la liste</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LOOT ============ -->
+<section>
+  <div class="sechead">
+    <h2>Butin de valeur et plans</h2>
+    <span class="note">Références figées — vérifie les prix sur le marché</span>
+  </div>
+  <div class="filters" id="lootFilters"></div>
+  <table>
+    <thead><tr><th>Objet</th><th>Type</th><th>Où / quand</th><th>Pourquoi ça compte</th></tr></thead>
+    <tbody id="lootBody"></tbody>
+  </table>
+  <p class="hint">Règle du sac : ce qui compte n'est pas le prix mais le prix divisé par la place occupée. Un composant rare à 400 crédits sur une case bat une armure commune à 500 crédits sur six cases.</p>
+</section>
+
+<!-- ============ CONFIG ============ -->
+<section>
+  <details class="cfg">
+    <summary>Réglages et dépannage</summary>
+    <div class="body">
+      <div>
+        <label for="apiUrl">Adresse de l'API</label>
+        <input type="text" id="apiUrl" value="https://metaforge.app/api/arc-raiders/events-schedule">
+      </div>
+      <div>
+        <label for="proxy">Préfixe proxy CORS (si le navigateur bloque l'appel direct)</label>
+        <input type="text" id="proxy" placeholder="https://api.allorigins.win/raw?url=">
+        <p class="hint">Laisse vide d'abord. Si le bandeau passe au rouge avec une erreur réseau, colle un préfixe ici et actualise.</p>
+      </div>
+      <div>
+        <label for="manual">Mode secours — coller le JSON à la main</label>
+        <textarea id="manual" rows="4" placeholder="Colle ici la réponse de l'API, puis clique sur Charger"></textarea>
+        <div class="row" style="margin-top:6px">
+          <button id="btnManual">Charger ce JSON</button>
+          <button id="btnRaw">Voir la dernière réponse brute</button>
+        </div>
+      </div>
+      <div class="row">
+        <button id="btnExport">Exporter mes points</button>
+        <button id="btnImport">Importer des points</button>
+        <input type="file" id="fileImport" accept="application/json" hidden>
+        <button id="btnWipe" class="danger">Tout effacer</button>
+      </div>
+      <p class="hint" id="storeNote"></p>
+    </div>
+  </details>
+</section>
+
+<footer>
+  Données d'événements et d'objets : <a href="https://metaforge.app/arc-raiders" target="_blank" rel="noopener">MetaForge — ARC Raiders</a>, maintenues par leur équipe et la communauté, pas par Embark.<br>
+  Outil personnel, sans affiliation avec Embark Studios AB. ARC Raiders et les logos associés appartiennent à Embark Studios AB.
+</footer>
+
+</div>
+
+<script>
+"use strict";
+
+/* =========================================================
+   1. STOCKAGE — localStorage si disponible, mémoire sinon
+   ========================================================= */
+const Store = (() => {
+  let ok = true, mem = {};
+  try { localStorage.setItem("__t","1"); localStorage.removeItem("__t"); }
+  catch(e){ ok = false; }
+  return {
+    ok,
+    get(k, d){ try { const v = ok ? localStorage.getItem(k) : mem[k]; return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+    set(k, v){ const s = JSON.stringify(v); try { ok ? localStorage.setItem(k, s) : (mem[k] = s); } catch(e){ ok = false; mem[k] = s; } },
+    del(k){ try { ok ? localStorage.removeItem(k) : delete mem[k]; } catch(e){} }
+  };
+})();
+document.getElementById("storeNote").textContent = Store.ok
+  ? "Tes points et tes images sont enregistrés dans ce navigateur."
+  : "Ce navigateur bloque le stockage local : tes points disparaîtront en fermant l'onglet. Télécharge le fichier et ouvre-le directement pour garder tes données.";
+
+/* =========================================================
+   2. CARTES + CONNAISSANCES DE DÉPART
+   ========================================================= */
+const MAPS = [
+  { id:"buried-city",  fr:"Ville Enfouie",   en:["Buried City"] },
+  { id:"blue-gate",    fr:"Porte Bleue",     en:["Blue Gate","The Blue Gate"] },
+  { id:"spaceport",    fr:"Spatioport",      en:["Spaceport","The Spaceport"] },
+  { id:"dam",          fr:"Barrage",         en:["Dam","Dam Battlegrounds"] },
+  { id:"stella-montis",fr:"Stella Montis",   en:["Stella Montis"] },
+  { id:"riven-tides",  fr:"Marées Déchirées",en:["Riven Tides"] }
+];
+
+// Repères connus, livrés sans coordonnées : à toi de les poser sur ton image.
+const SEEDS = {
+  "buried-city":[
+    {label:"Nids d'oiseaux dans les cheminées",cat:"Butin",note:"Familiar Duck : 7 000 crédits pièce, se stacke par 15, soit environ 105 000 crédits sur une seule case. Uniquement pendant la condition Bird City."},
+    {label:"Caches déterrées",cat:"Événement",note:"Caches Découvertes : conteneurs Raider mis au jour par les tempêtes. Ils explosent si tu les laisses exposés trop longtemps."},
+    {label:"Secteur Pops",cat:"Danger",note:"Zone à Pops. Utile pour les Trials qui demandent de subir des dégâts, dangereux le reste du temps."}
+  ],
+  "blue-gate":[
+    {label:"Salle de contrôle de la porte",cat:"Événement",note:"Porte Verrouillée : quatre codes de sécurité à trouver sur la carte, puis à saisir ici pour ouvrir les tunnels. Moins de points de retour actifs, aucune trappe Raider."},
+    {label:"Site du Moissonneur",cat:"Plan",note:"Énigme à trois bidons d'énergie, purges de feu périodiques, Reine en patrouille. Source de plans d'armes légendaires."}
+  ],
+  "spaceport":[
+    {label:"Tour de lancement",cat:"Butin",note:"Butin de la Tour de Lancement : le magot est verrouillé au sommet et les défenses ARC sont renforcées pendant l'événement."},
+    {label:"Bunker caché",cat:"Événement",note:"Objectif majeur : la partie entière se planifie autour de l'entrée dans le bunker."},
+    {label:"Site du Moissonneur",cat:"Plan",note:"Trois bidons à insérer, purges de feu, Reine optionnelle. Plans Jupiter et Equalizer possibles."}
+  ],
+  "dam":[
+    {label:"Zone Matriarche",cat:"Danger",note:"Boss d'événement. Ses dégâts traversaient les murs à longue distance, un correctif était annoncé — vérifie les notes de patch."},
+    {label:"Couloir d'ouragan",cat:"Danger",note:"Condition majeure : visibilité et déplacements fortement modifiés."}
+  ],
+  "stella-montis":[
+    {label:"Rotation Raid nocturne",cat:"Événement",note:"Condition majeure, multiplicateur x2 sur les Trials. Fenêtre privilégiée pour farmer les plans épiques et légendaires."}
+  ],
+  "riven-tides":[
+    {label:"Ligne de côte",cat:"Butin",note:"Beachcombing : ramassage côtier, exclusif à cette carte."},
+    {label:"Rotation Raid nocturne",cat:"Événement",note:"Deuxième carte à accueillir le Raid nocturne avec Stella Montis."}
+  ]
+};
+
+// Rotation observée, sert de repli tant que l'API n'a pas répondu.
+const KNOWN_ROTATION = {
+  "Moissonneur":["blue-gate","dam","spaceport"],
+  "Raid nocturne":["stella-montis","riven-tides"],
+  "Matriarche":["dam","spaceport","blue-gate"],
+  "Tempête électromagnétique":["spaceport","blue-gate","dam"],
+  "Caches découvertes":["blue-gate","riven-tides","buried-city","dam","spaceport"],
+  "Examen rapproché":["buried-city","blue-gate","spaceport"],
+  "Ouragan":["dam","blue-gate","buried-city"],
+  "Cité des oiseaux":["buried-city"],
+  "Butin de la tour":["spaceport"],
+  "Bunker caché":["spaceport"],
+  "Porte verrouillée":["blue-gate"],
+  "Ramassage côtier":["riven-tides"]
+};
+
+// Traduction des noms d'événements renvoyés par l'API
+const EV_FR = [
+  [/night\s*raid/i,"Raid nocturne","#6b7fd7"],
+  [/electro|electric|em\s*storm/i,"Tempête électromagnétique","#59b0c7"],
+  [/harvester/i,"Moissonneur","#d9a441"],
+  [/matriarch/i,"Matriarche","#c77dbb"],
+  [/hurricane/i,"Ouragan","#7fae8a"],
+  [/uncovered|cache/i,"Caches découvertes","#d98a5a"],
+  [/close\s*scrutiny/i,"Examen rapproché","#9a8ec9"],
+  [/bird\s*city/i,"Cité des oiseaux","#c9b45a"],
+  [/launch\s*tower/i,"Butin de la tour","#b98f6a"],
+  [/hidden\s*bunker/i,"Bunker caché","#6f9a8f"],
+  [/locked\s*gate/i,"Porte verrouillée","#8fa0b5"],
+  [/beachcomb/i,"Ramassage côtier","#7fa6c9"],
+  [/cold\s*snap/i,"Coup de froid","#8ec5d6"],
+  [/prospecting|probe/i,"Sondes de prospection","#a3a86e"],
+  [/lush\s*bloom/i,"Floraison","#89b078"],
+  [/husk/i,"Cimetière de carcasses","#9c8f80"]
+];
+const evFR = n => { const m = EV_FR.find(r => r[0].test(n||"")); return m ? m[1] : (n||"Événement"); };
+const evColor = n => { const m = EV_FR.find(r => r[0].test(n||"")); return m ? m[2] : "#8a9299"; };
+
+/* =========================================================
+   3. RÉCUPÉRATION DES ÉVÉNEMENTS
+   Le format exact de l'API n'est pas documenté : on explore
+   le JSON et on reconnaît les objets qui ressemblent à un
+   créneau (un nom, une carte, un début, une fin).
+   ========================================================= */
+let RAW = null, EVENTS = [];
+
+const KEY_NAME = /^(name|event|event_?name|title|condition|type)$/i;
+const KEY_MAP  = /^(map|map_?name|map_?id|location|sector|region)$/i;
+const KEY_ST   = /^(start|start_?time|starts_?at|begin|begins_?at|from|start_?date)$/i;
+const KEY_EN   = /^(end|end_?time|ends_?at|finish|until|to|end_?date)$/i;
+
+function toDate(v){
+  if(v == null) return null;
+  if(v instanceof Date) return isNaN(v) ? null : v;
+  if(typeof v === "number"){ const ms = v < 1e12 ? v*1000 : v; const d = new Date(ms); return isNaN(d) ? null : d; }
+  if(typeof v === "string"){
+    if(/^\d+$/.test(v)) return toDate(Number(v));
+    const d = new Date(v); return isNaN(d) ? null : d;
+  }
+  return null;
+}
+function pick(obj, re){ for(const k in obj) if(re.test(k)) return obj[k]; return undefined; }
+
+function mapFR(raw){
+  if(raw == null) return null;
+  const s = String(typeof raw === "object" ? (raw.name || raw.id || raw.slug || "") : raw);
+  const slug = s.replace(/([a-z])([A-Z])/g,"$1-$2").toLowerCase().replace(/[^a-z]+/g,"-").replace(/^-|-$/g,"");
+  if(!slug) return null;
+  return MAPS.find(m => m.id === slug ||
+                        m.en.some(e => slug === e.toLowerCase().replace(/[^a-z]+/g,"-")) ||
+                        m.en.some(e => slug.includes(e.toLowerCase().replace(/[^a-z]+/g,"-")))) || null;
+}
+
+function harvest(node, inheritedMap, out, depth){
+  if(depth > 7 || node == null) return;
+  if(Array.isArray(node)){ node.forEach(n => harvest(n, inheritedMap, out, depth+1)); return; }
+  if(typeof node !== "object") return;
+
+  const name  = pick(node, KEY_NAME);
+  const start = toDate(pick(node, KEY_ST));
+  const end   = toDate(pick(node, KEY_EN));
+  const mp    = mapFR(pick(node, KEY_MAP)) || inheritedMap;
+
+  if(typeof name === "string" && start){
+    out.push({ name:evFR(name), rawName:name, map:mp, start, end: end || new Date(start.getTime()+3600e3) });
+  }
+  // le nom de carte peut se trouver un cran au-dessus des créneaux
+  const nextMap = mapFR(pick(node, KEY_MAP)) || inheritedMap;
+  for(const k in node){
+    const v = node[k];
+    if(v && typeof v === "object") harvest(v, mapFR(k) || nextMap, out, depth+1);
+  }
+}
+
+function normalize(json){
+  const out = [];
+  harvest(json, null, out, 0);
+  const seen = new Set();
+  return out.filter(e => {
+    const k = e.rawName + "|" + (e.map ? e.map.id : "?") + "|" + e.start.getTime();
+    if(seen.has(k)) return false; seen.add(k); return true;
+  }).sort((a,b) => a.start - b.start);
+}
+
+function setStatus(cls, txt){
+  document.getElementById("srcdot").className = "dot " + cls;
+  document.getElementById("srctxt").textContent = txt;
+}
+
+async function tryFetch(url){
+  const r = await fetch(url, { headers:{ "Accept":"application/json" } });
+  if(!r.ok) throw new Error("réponse " + r.status);
+  return await r.text();
+}
+
+async function load(){
+  const base  = document.getElementById("apiUrl").value.trim();
+  const proxy = document.getElementById("proxy").value.trim();
+
+  // Trois tentatives, dans l'ordre du plus fiable au moins fiable.
+  const routes = [];
+  if(location.protocol.startsWith("http")) routes.push(["relais", "/api/events"]);
+  routes.push(["direct", base]);
+  if(proxy) routes.push(["proxy", proxy + encodeURIComponent(base)]);
+
+  setStatus("warn","Source : interrogation…");
+  let txt = null, via = null, last = null;
+  for(const [label, url] of routes){
+    try { txt = await tryFetch(url); via = label; break; }
+    catch(e){ last = e; }
+  }
+
+  try{
+    if(txt === null) throw last || new Error("aucune route disponible");
+    RAW = txt;
+    const json = JSON.parse(txt);
+    EVENTS = normalize(json);
+    if(!EVENTS.length){
+      setStatus("warn","Réponse reçue (" + via + ") mais aucun créneau reconnu — voir la réponse brute dans les réglages");
+    } else {
+      setStatus("ok","MetaForge via " + via + " · " + EVENTS.length + " créneaux · " + new Date().toLocaleTimeString("fr-FR"));
+      Store.set("cache", { at:Date.now(), txt });
+    }
+  } catch(err){
+    const c = Store.get("cache", null);
+    if(c){
+      try{ EVENTS = normalize(JSON.parse(c.txt)); }catch(e){}
+      setStatus("warn","Hors ligne — données du " + new Date(c.at).toLocaleString("fr-FR"));
+    } else {
+      const local = !location.protocol.startsWith("http");
+      setStatus("err", local
+        ? "Fichier ouvert en local : le navigateur bloque l'appel. Publie la page en ligne."
+        : "Appel bloqué (" + err.message + ") — ouvre les réglages");
+      EVENTS = [];
+    }
+  }
+  render();
+}
+
+/* =========================================================
+   4. RENDU DES ÉVÉNEMENTS
+   ========================================================= */
+function countdown(ms){
+  if(ms < 0) ms = 0;
+  const s = Math.floor(ms/1000), h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60;
+  return (h ? h+"h " : "") + String(m).padStart(2,"0") + "m " + String(x).padStart(2,"0") + "s";
+}
+function card(e, now, up){
+  const d = document.createElement("div");
+  d.className = "ev" + (up ? " up" : "");
+  d.style.borderLeftColor = up ? "" : evColor(e.rawName);
+  const t = up ? e.start - now : e.end - now;
+  d.innerHTML = '<div class="n"></div><div class="m"></div><div class="t"><small>'
+    + (up ? "commence dans" : "se termine dans") + '</small><span class="cd"></span></div>';
+  d.querySelector(".n").textContent = e.name;
+  d.querySelector(".m").textContent = e.map ? e.map.fr : "carte inconnue";
+  d.querySelector(".cd").textContent = countdown(t);
+  d.querySelector(".cd").dataset.at = up ? e.start.getTime() : e.end.getTime();
+  return d;
+}
+function render(){
+  const now = Date.now();
+  const A = document.getElementById("active"), U = document.getElementById("upcoming");
+  A.innerHTML = ""; U.innerHTML = "";
+  const act = EVENTS.filter(e => e.start <= now && e.end > now);
+  const up  = EVENTS.filter(e => e.start > now).slice(0,8);
+
+  if(act.length) act.forEach(e => A.appendChild(card(e, now, false)));
+  else A.innerHTML = '<div class="empty"><b>Aucun événement actif</b>La rotation ménage des heures creuses. Si le bandeau du haut est rouge, l\'appel à l\'API n\'est pas passé : ouvre les réglages.</div>';
+
+  if(up.length){
+    up.forEach(e => U.appendChild(card(e, now, true)));
+  } else {
+    const rot = Object.entries(KNOWN_ROTATION)
+      .map(([k,v]) => k + " → " + v.map(id => MAPS.find(m => m.id === id).fr).join(", "))
+      .join(" · ");
+    const d = document.createElement("div");
+    d.className = "empty";
+    d.innerHTML = "<b>Rien de programmé</b>";
+    d.appendChild(document.createTextNode("Rotation connue, à défaut de créneaux : " + rot));
+    U.appendChild(d);
+  }
+
+  drawScope();
+}
+setInterval(() => {
+  const now = Date.now();
+  document.querySelectorAll(".cd").forEach(el => { el.textContent = countdown(Number(el.dataset.at) - now); });
+  document.getElementById("clock").textContent = new Date().toLocaleTimeString("fr-FR");
+}, 1000);
+document.getElementById("tz").textContent = "Fuseau " + (Intl.DateTimeFormat().resolvedOptions().timeZone || "local");
+
+/* =========================================================
+   5. LE CADRAN — un anneau par carte, 24 h de rotation
+   ========================================================= */
+const NS = "http://www.w3.org/2000/svg";
+function el(n, a){ const e = document.createElementNS(NS, n); for(const k in a) e.setAttribute(k, a[k]); return e; }
+function polar(cx, cy, r, deg){ const a = (deg-90) * Math.PI/180; return [cx + r*Math.cos(a), cy + r*Math.sin(a)]; }
+function arc(cx, cy, r, a0, a1){
+  const [x0,y0] = polar(cx,cy,r,a0), [x1,y1] = polar(cx,cy,r,a1);
+  const big = (a1-a0) > 180 ? 1 : 0;
+  return `M ${x0} ${y0} A ${r} ${r} 0 ${big} 1 ${x1} ${y1}`;
+}
+function drawScope(){
+  const svg = document.getElementById("scope");
+  svg.innerHTML = "";
+  const cx = 110, cy = 110, r0 = 34, step = 11.5;
+  const now = new Date();
+  const origin = new Date(now); origin.setMinutes(0,0,0);           // début de l'heure courante
+  const spanH = 24;
+
+  svg.appendChild(el("circle",{cx,cy,r:104,fill:"none",stroke:"#26303a","stroke-width":1}));
+  // graduations horaires
+  for(let h=0; h<24; h++){
+    const deg = h/24*360;
+    const [x0,y0] = polar(cx,cy,h%6===0?96:100,deg), [x1,y1] = polar(cx,cy,104,deg);
+    svg.appendChild(el("line",{x1:x0,y1:y0,x2:x1,y2:y1,stroke:h%6===0?"#4a5866":"#2b343d","stroke-width":1}));
+    if(h%6===0){
+      const d = new Date(origin.getTime()+h*3600e3);
+      const [tx,ty] = polar(cx,cy,88,deg);
+      const t = el("text",{x:tx,y:ty+3,"text-anchor":"middle","font-size":"7",fill:"#6d7885","font-family":"IBM Plex Mono, monospace"});
+      t.textContent = String(d.getHours()).padStart(2,"0") + "h";
+      svg.appendChild(t);
+    }
+  }
+  // anneaux
+  MAPS.forEach((m,i) => {
+    const r = r0 + i*step;
+    svg.appendChild(el("circle",{cx,cy,r,fill:"none",stroke:"#1e262e","stroke-width":8}));
+    const lab = el("text",{x:cx+2,y:cy-r+2.6,"font-size":"5.4",fill:"#5c6773","font-family":"IBM Plex Mono, monospace"});
+    lab.textContent = m.fr.toUpperCase();
+    svg.appendChild(lab);
+  });
+  // créneaux
+  EVENTS.forEach(e => {
+    if(!e.map) return;
+    const i = MAPS.findIndex(m => m.id === e.map.id); if(i < 0) return;
+    let h0 = (e.start - origin)/3600e3, h1 = (e.end - origin)/3600e3;
+    if(h1 <= 0 || h0 >= spanH) return;
+    h0 = Math.max(h0, 0); h1 = Math.min(h1, spanH);
+    const a0 = h0/spanH*360, a1 = Math.max(h1/spanH*360, a0+1.4);
+    const p = el("path",{d:arc(cx,cy,r0+i*step,a0,a1),fill:"none",stroke:evColor(e.rawName),"stroke-width":8,"stroke-linecap":"butt"});
+    const ti = el("title"); ti.textContent = `${e.name} — ${e.map.fr} — ${e.start.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`;
+    p.appendChild(ti); svg.appendChild(p);
+  });
+  // aiguille : l'heure courante est à 0°, décalée des minutes écoulées
+  const nowDeg = ((now - origin)/3600e3)/spanH*360;
+  const [nx,ny] = polar(cx,cy,106,nowDeg);
+  svg.appendChild(el("line",{x1:cx,y1:cy,x2:nx,y2:ny,stroke:"#e2483d","stroke-width":1.4,opacity:".95"}));
+  svg.appendChild(el("circle",{cx,cy,r:3,fill:"#e2483d"}));
+
+  const used = [...new Set(EVENTS.map(e => e.rawName))];
+  document.getElementById("legend").innerHTML = used.length
+    ? used.map(n => `<span><i style="background:${evColor(n)}"></i>${evFR(n)}</span>`).join("")
+    : '<span style="color:#6d7885">Le cadran se remplit dès que les créneaux arrivent.</span>';
+}
+
+/* =========================================================
+   6. CARTES ET POINTS
+   ========================================================= */
+let current = Store.get("lastMap", "buried-city");
+let placing = false, selected = null;
+
+function points(id){
+  let p = Store.get("pts:" + id, null);
+  if(p === null){
+    p = (SEEDS[id] || []).map((s,i) => ({ id:"s"+i+Date.now(), ...s, x:null, y:null }));
+    Store.set("pts:" + id, p);
+  }
+  return p;
+}
+function savePoints(id, p){ Store.set("pts:" + id, p); }
+
+function buildTabs(){
+  const t = document.getElementById("maptabs");
+  t.innerHTML = "";
+  MAPS.forEach(m => {
+    const b = document.createElement("button");
+    b.className = "tab"; b.textContent = m.fr; b.setAttribute("role","tab");
+    b.setAttribute("aria-selected", m.id === current ? "true" : "false");
+    b.onclick = () => { current = m.id; Store.set("lastMap", current); placing = false; selected = null; buildTabs(); drawMap(); };
+    t.appendChild(b);
+  });
+}
+
+function drawMap(){
+  const c = document.getElementById("canvas"), dz = document.getElementById("dropzone");
+  const img = Store.get("img:" + current, null);
+  c.querySelectorAll("img,.marker").forEach(n => n.remove());
+  if(img){
+    const i = new Image(); i.src = img; i.alt = "Carte " + MAPS.find(m=>m.id===current).fr;
+    c.insertBefore(i, dz); dz.classList.add("hide");
+  } else dz.classList.remove("hide");
+
+  const pts = points(current);
+  pts.filter(p => p.x != null).forEach(p => {
+    const b = document.createElement("button");
+    b.className = "marker" + (selected === p.id ? " sel" : "");
+    b.style.left = p.x + "%"; b.style.top = p.y + "%";
+    b.title = p.label + " — " + p.cat;
+    b.setAttribute("aria-label", p.label);
+    b.innerHTML = "<b></b>"; b.querySelector("b").textContent = p.label.slice(0,14);
+    b.onclick = ev => { ev.stopPropagation(); selected = selected === p.id ? null : p.id; drawMap(); drawList(); };
+    makeDraggable(b, p);
+    c.appendChild(b);
+  });
+  c.classList.toggle("placing", placing);
+  document.getElementById("canvasHint").textContent = placing
+    ? "Clique sur la carte pour poser le point sélectionné."
+    : "Astuce : pose un point, puis fais-le glisser pour l'ajuster au pixel près.";
+  drawList();
+}
+
+function makeDraggable(node, p){
+  let on = false;
+  node.addEventListener("pointerdown", e => { on = true; node.setPointerCapture(e.pointerId); node.classList.add("dragging"); e.preventDefault(); });
+  node.addEventListener("pointermove", e => {
+    if(!on) return;
+    const r = document.getElementById("canvas").getBoundingClientRect();
+    p.x = Math.min(100, Math.max(0, (e.clientX - r.left)/r.width*100));
+    p.y = Math.min(100, Math.max(0, (e.clientY - r.top)/r.height*100));
+    node.style.left = p.x + "%"; node.style.top = p.y + "%";
+  });
+  node.addEventListener("pointerup", () => { if(!on) return; on = false; node.classList.remove("dragging"); const a = points(current); savePoints(current, a); });
+}
+
+document.getElementById("canvas").addEventListener("click", e => {
+  if(!placing || !selected) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  const arr = points(current), p = arr.find(q => q.id === selected);
+  if(!p) return;
+  p.x = (e.clientX - r.left)/r.width*100;
+  p.y = (e.clientY - r.top)/r.height*100;
+  savePoints(current, arr); placing = false; drawMap();
+});
+
+function drawList(){
+  const L = document.getElementById("plist"), arr = points(current);
+  L.innerHTML = "";
+  if(!arr.length){ L.innerHTML = '<div class="empty"><b>Liste vide</b>Ajoute un point avec le formulaire ci-dessous.</div>'; return; }
+  arr.forEach(p => {
+    const d = document.createElement("div");
+    d.className = "pt" + (p.x == null ? " unplaced" : "") + (selected === p.id ? " sel" : "");
+    d.innerHTML = '<div><div class="cat"></div><div class="lbl"></div></div><div class="acts"></div><div class="nt"></div>';
+    d.querySelector(".cat").textContent = p.cat + (p.x == null ? " · à placer" : "");
+    d.querySelector(".lbl").textContent = p.label;
+    d.querySelector(".nt").textContent = p.note || "";
+    const acts = d.querySelector(".acts");
+    const bp = document.createElement("button");
+    bp.textContent = p.x == null ? "Placer" : "Déplacer";
+    bp.onclick = () => { selected = p.id; placing = true; drawMap(); };
+    const bd = document.createElement("button");
+    bd.className = "danger"; bd.textContent = "×"; bd.setAttribute("aria-label","Supprimer " + p.label);
+    bd.onclick = () => { const a = points(current).filter(q => q.id !== p.id); savePoints(current, a); if(selected===p.id) selected=null; drawMap(); };
+    acts.append(bp, bd);
+    L.appendChild(d);
+  });
+}
+
+document.getElementById("fAdd").onclick = () => {
+  const l = document.getElementById("fLabel").value.trim();
+  if(!l){ document.getElementById("fLabel").focus(); return; }
+  const arr = points(current);
+  const p = { id:"p"+Date.now(), label:l, cat:document.getElementById("fCat").value, note:document.getElementById("fNote").value.trim(), x:null, y:null };
+  arr.push(p); savePoints(current, arr);
+  document.getElementById("fLabel").value = ""; document.getElementById("fNote").value = "";
+  selected = p.id; placing = true; drawMap();
+};
+
+/* images */
+document.getElementById("btnImg").onclick = () => document.getElementById("fileImg").click();
+document.getElementById("fileImg").onchange = e => { const f = e.target.files[0]; if(f) readImg(f); e.target.value = ""; };
+function readImg(f){
+  const r = new FileReader();
+  r.onload = () => { Store.set("img:" + current, r.result); drawMap(); };
+  r.readAsDataURL(f);
+}
+document.getElementById("btnUrl").onclick = () => {
+  const u = prompt("Adresse de l'image de la carte :");
+  if(u) { Store.set("img:" + current, u); drawMap(); }
+};
+document.getElementById("btnClearImg").onclick = () => { Store.del("img:" + current); drawMap(); };
+document.getElementById("btnPlace").onclick = () => {
+  if(!selected){ const a = points(current).find(p => p.x == null); if(a) selected = a.id; }
+  if(!selected){ alert("Choisis d'abord un point dans la liste, ou ajoute-en un."); return; }
+  placing = true; drawMap();
+};
+const cv = document.getElementById("canvas");
+cv.addEventListener("dragover", e => e.preventDefault());
+cv.addEventListener("drop", e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if(f && f.type.startsWith("image/")) readImg(f); });
+
+/* =========================================================
+   7. BUTIN
+   ========================================================= */
+const LOOT = [
+  { n:"Plan du Tempest", t:"Plan", f:["plan"], o:"Drop rare, tous secteurs", w:"Considéré comme l'objet le plus cher et le plus recherché du jeu. Arme épique, mais qui se comporte comme du matériel de fin de partie en PvP comme en PvE." },
+  { n:"Plan du Jupiter (sniper)", t:"Plan", f:["plan","moissonneur"], o:"Caisses du Moissonneur", w:"Légendaire. Demande Armurier niveau 3 et des pièces d'arme complexes pour être fabriqué." },
+  { n:"Plan de l'Equalizer (LMG)", t:"Plan", f:["plan","moissonneur"], o:"Caisses du Moissonneur", w:"Légendaire, même conditions de fabrication que le Jupiter." },
+  { n:"Familiar Duck", t:"Babiole", f:["butin"], o:"Ville Enfouie, nids dans les cheminées, pendant Cité des Oiseaux", w:"7 000 crédits pièce, stack de 15 : environ 105 000 crédits sur une seule case d'inventaire." },
+  { n:"Réacteurs de Reine", t:"Composant", f:["butin","moissonneur"], o:"Reine, pendant le Moissonneur", w:"À mettre en poche sécurisée immédiatement. Se vend au prix fort ou s'échange chez Ermal." },
+  { n:"Cellules énergétiques ARC", t:"Matériau", f:["craft"], o:"Machines ARC, tous secteurs", w:"Base des rechargeurs de bouclier. À garder plutôt qu'à vendre tant que tu montes ton atelier." },
+  { n:"Pièces d'arme complexes", t:"Matériau", f:["craft"], o:"Loot de haut niveau", w:"Goulot d'étranglement pour fabriquer les armes légendaires. Recycle plutôt que vendre si un plan t'attend." },
+  { n:"Babioles diverses", t:"Babiole", f:["butin"], o:"Partout, en intérieur", w:"Aucun usage en craft : à vendre systématiquement, sauf si une quête en demande. Sert à financer l'agrandissement du stash." },
+  { n:"Recette garantie du Moissonneur", t:"Plan", f:["plan","moissonneur"], o:"Caisse finale de l'énigme", w:"La caisse de récompense s'ouvre une fois l'énigme résolue, sans obligation de tuer la Reine." }
+];
+const FILTERS = [["tout","Tout"],["plan","Plans"],["butin","Butin"],["craft","Fabrication"],["moissonneur","Moissonneur"]];
+let lootF = "tout";
+function drawLoot(){
+  document.getElementById("lootFilters").innerHTML = "";
+  FILTERS.forEach(([k,l]) => {
+    const b = document.createElement("button");
+    b.textContent = l; if(k === lootF) b.className = "primary";
+    b.onclick = () => { lootF = k; drawLoot(); };
+    document.getElementById("lootFilters").appendChild(b);
+  });
+  const tb = document.getElementById("lootBody"); tb.innerHTML = "";
+  LOOT.filter(x => lootF === "tout" || x.f.includes(lootF)).forEach(x => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td></td><td></td><td></td><td></td>";
+    const c = tr.children;
+    c[0].textContent = x.n;
+    c[1].innerHTML = '<span class="tag ' + (x.t === "Plan" ? "bp" : x.t === "Babiole" ? "hi" : "") + '"></span>';
+    c[1].firstChild.textContent = x.t;
+    c[2].textContent = x.o;
+    c[3].textContent = x.w;
+    tb.appendChild(tr);
+  });
+}
+
+/* =========================================================
+   8. RÉGLAGES
+   ========================================================= */
+document.getElementById("refresh").onclick = load;
+document.getElementById("btnManual").onclick = () => {
+  try{ const j = JSON.parse(document.getElementById("manual").value); RAW = document.getElementById("manual").value;
+       EVENTS = normalize(j); setStatus(EVENTS.length?"ok":"warn","Source : JSON collé · " + EVENTS.length + " créneaux"); render(); }
+  catch(e){ setStatus("err","JSON invalide : " + e.message); }
+};
+document.getElementById("btnRaw").onclick = () => {
+  const w = window.open("", "_blank");
+  if(w) { w.document.write("<pre style='white-space:pre-wrap;font:12px monospace;padding:16px'></pre>"); w.document.querySelector("pre").textContent = RAW || "Aucune réponse enregistrée."; }
+};
+document.getElementById("btnExport").onclick = () => {
+  const data = { v:1, maps:{} };
+  MAPS.forEach(m => data.maps[m.id] = Store.get("pts:" + m.id, []));
+  const b = new Blob([JSON.stringify(data,null,2)], {type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "arc-points.json"; a.click();
+};
+document.getElementById("btnImport").onclick = () => document.getElementById("fileImport").click();
+document.getElementById("fileImport").onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => { try{ const d = JSON.parse(r.result); for(const k in d.maps) Store.set("pts:" + k, d.maps[k]); drawMap(); }catch(x){ alert("Fichier illisible."); } };
+  r.readAsText(f); e.target.value = "";
+};
+document.getElementById("btnWipe").onclick = () => {
+  if(!confirm("Effacer tous les points et toutes les images enregistrés ?")) return;
+  MAPS.forEach(m => { Store.del("pts:" + m.id); Store.del("img:" + m.id); });
+  drawMap();
+};
+
+/* =========================================================
+   9. DÉMARRAGE
+   ========================================================= */
+buildTabs(); drawMap(); drawLoot(); render(); load();
+setInterval(load, 5*60*1000);
+</script>
+</body>
+</html>
